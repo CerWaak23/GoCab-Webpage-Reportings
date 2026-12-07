@@ -5,6 +5,7 @@ import { NextResponse } from 'next/server';
 import { getAppSession } from '@/lib/session';
 import { puedeVerSeccion } from '@/lib/i18n/secciones';
 import { supabaseServidor } from '@/lib/supabase/server';
+import { puedeCerrarDespedidos } from '@/lib/usuarios';
 import { CAMPOS_CAMBIO, validarCuenta } from '@/lib/fleet/despedidos';
 
 const CONCEPTOS = ['tags', 'multas', 'renta', 'danos', 'otro'];
@@ -127,8 +128,8 @@ export async function POST(request) {
     cambios.listo_por = body.valor ? por : null;
     cambios.listo_en = body.valor ? ahora : null;
   } else if (body.accion === 'cerrado') {
-    // Gerencia confirma que ya se devolvió la garantía o que se publicó en DICOM
-    if (!esGerencia) return NextResponse.json({ error: 'sin_permiso' }, { status: 403 });
+    // Gerencia (o un coordinador autorizado) confirma que ya se devolvió la garantía o que se publicó en DICOM
+    if (!(await puedeCerrarDespedidos(session.user))) return NextResponse.json({ error: 'sin_permiso' }, { status: 403 });
     const tipo = body.tipo === 'devuelto' ? 'devuelto' : body.tipo === 'dicom' ? 'dicom' : null;
     const monto = Math.round(Number(body.monto) || 0);
     if (body.valor && (!tipo || monto < 0 || monto > MAXIMO)) return NextResponse.json({ error: 'datos' }, { status: 400 });
