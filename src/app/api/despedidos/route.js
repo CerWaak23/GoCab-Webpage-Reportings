@@ -5,6 +5,7 @@ import { NextResponse } from 'next/server';
 import { getAppSession } from '@/lib/session';
 import { puedeVerSeccion } from '@/lib/i18n/secciones';
 import { supabaseServidor } from '@/lib/supabase/server';
+import { puedeCerrarDespedidos } from '@/lib/usuarios';
 import { reporteDesdeSupabase as billsDesdeSupabase } from '@/lib/bills/supabase';
 import { reporteDesdeSupabase as multasDesdeSupabase } from '@/lib/multas/supabase';
 import { liquidar, asignarPorNombre, rentaAlDespido, aplicarCambios, enChile, enmascararCuenta } from '@/lib/fleet/despedidos';
@@ -232,6 +233,7 @@ export async function GET() {
     avisos,
     puedeEditar: puedeVerSeccion(session.user.role, 'despedidos'),
     puedeAprobar: !!session.user.isManager,
+    puedeCerrar: await puedeCerrarDespedidos(session.user),
   }, { headers: SIN_CACHE });
 }
 

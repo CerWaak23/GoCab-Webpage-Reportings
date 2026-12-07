@@ -34,7 +34,16 @@ export function usuarioDesdeFila(f) {
     role,
     rol: f.rol,
     isManager: f.rol === 'gerencia' || f.rol === 'admin',
+    // Coordinador autorizado a marcar «Hecho» (devuelto / publicado en DICOM)
+    cierraDespedidos: !!f.cierra_despedidos,
   };
+}
+
+/** Gerencia, o un usuario con `cierra_despedidos` en la tabla, confirma devoluciones y DICOM. */
+export async function puedeCerrarDespedidos(user) {
+  if (user?.isManager) return true;
+  const r = await buscarUsuario(user?.email);
+  return !!(r.ok && r.usuario?.cierraDespedidos);
 }
 
 /**

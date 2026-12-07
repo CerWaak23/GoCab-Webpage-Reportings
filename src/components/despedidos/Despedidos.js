@@ -181,7 +181,7 @@ export default function Despedidos() {
                   <td className="px-3 py-2 text-right whitespace-nowrap cursor-pointer" onClick={() => setAbierto(abierto === f.clave ? null : f.clave)}><Resultado f={f} t={t} /></td>
                   <td className="px-3 py-2 text-center"><Listo f={f} t={t} onAccion={(cuerpo) => accion(f.clave, cuerpo)}
                     onIngresarCuenta={() => { setAbierto(f.clave); setIrACuenta(f.clave); }} /></td>
-                  <td className="px-3 py-2 text-center"><Cerrado f={f} t={t} puede={datos.puedeAprobar} onAccion={(cuerpo) => accion(f.clave, cuerpo)} /></td>
+                  <td className="px-3 py-2 text-center"><Cerrado f={f} t={t} puede={datos.puedeCerrar ?? datos.puedeAprobar}onAccion={(cuerpo) => accion(f.clave, cuerpo)} /></td>
                 </tr>
                 {abierto === f.clave && (
                   <tr className="bg-gray-900/70"><td colSpan={10} className="px-4 py-4"><Detalle f={f} t={t} puedeAprobar={datos.puedeAprobar} onAccion={(cuerpo) => accion(f.clave, cuerpo)} irACuenta={irACuenta === f.clave} /></td></tr>
