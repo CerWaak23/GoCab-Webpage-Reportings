@@ -29,12 +29,126 @@ export function esExportDespedidos(filas) {
   return lista.length > 0 && lista.every((r) => /^fired$/i.test(texto(r['Activation Status'])));
 }
 
+/**
+ * Export "driver-offboardings" de Fleet (desde dic 2026): una fila por despido.
+ * Ya no trae RUT, teléfono, fecha de activación, Balance ni garantía; esos datos
+ * se completan al aplicar con lo que ya está en la base (completarDespedidos).
+ *
+ * Columnas que se usan:
+ *   Fire Date          DD/MM/AAAA
+ *   Driver             nombre
+ *   Debt at departure  "38 473.00 CLP": deuda al salir (se guarda como balance negativo)
+ *   Tenure             "66 days" o "-": con ella se calcula la activación
+ *   Reactivated on     si tiene fecha, lo volvieron a activar: ese despido no cuenta
+ *   Fire comment, Termination reason, Manager, Vehicle model
+ */
+export const COLUMNAS_OFFBOARDINGS = ['Fire Date', 'Driver', 'Termination reason', 'Debt at departure'];
+
+export function esFormatoOffboardings(filas) {
+  const f = (filas || [])[0];
+  return !!f && COLUMNAS_OFFBOARDINGS.every((c) => c in f);
+}
+
+const sinGuion = (v) => { const s = texto(v); return s === '-' ? '' : s; };
+
+/** '11/12/2026' (DD/MM/AAAA) o 'AAAA-MM-DD…' → 'AAAA-MM-DD' */
+export function fechaFleet(v) {
+  const s = texto(v);
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s);
+  return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : null;
+}
+
+/** '38 473.00 CLP' → 38473; '0.00 CLP' → 0; '-' o vacío → null */
+export function montoCLP(v) {
+  let s = sinGuion(v).replace(/CLP|\$/gi, '').replace(/\s/g, '');
+  if (!s) return null;
+  if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, '').replace(',', '.');
+  else s = s.replace(/,/g, '');
+  const n = Number(s);
+  return Number.isFinite(n) ? Math.round(n) : null;
+}
+
+function leerOffboardings(filas) {
+  return (filas || [])
+    .filter((r) => texto(r['Driver']) && !sinGuion(r['Reactivated on']))
+    .map((r) => {
+      const nombre = limpiarNombre(r['Driver']);
+      const despido = fechaFleet(r['Fire Date']);
+      const dias = /^(\d+)\s*day/i.exec(texto(r['Tenure']));
+      const deuda = montoCLP(r['Debt at departure']);
+      return {
+        clave: claveDespedido(null, nombre),
+        rut: null,
+        nombre,
+        nombreFleet: texto(r['Driver']).replace(/\s+/g, ' '),
+        telefono: null,
+        activacion: despido && dias ? new Date(Date.parse(`${despido}T00:00:00Z`) - Number(dias[1]) * 86400000).toISOString().slice(0, 10) : null,
+        despido,
+        // Sin deuda no se pisa el balance que ya tenía: Fleet informa 0 a casi todos
+        balance: deuda > 0 ? -deuda : null,
+        garantia: null,
+        comentario: sinGuion(r['Fire comment']).slice(0, 1000) || null,
+        motivo: sinGuion(r['Termination reason']) || null,
+        coordinador: sinGuion(r['Manager']) || null,
+        modelo: sinGuion(r['Vehicle model']) || null,
+      };
+    });
+}
+
+/**
+ * Completa los despedidos del export nuevo (sin RUT) con lo que ya hay en la base,
+ * para que caigan sobre la misma fila (misma clave) y no pierdan su gestión.
+ *   1. Un despedido ya guardado con el mismo nombre (si hay dos, el de la misma fecha).
+ *   2. Si no, el conductor de la maestra con ese nombre: RUT, teléfono, activación y garantía.
+ *   3. La garantía, si falta, del último export de conductores en que figuraba activo.
+ *
+ * @param base { existentes: filas de despedidos, maestra: filas de conductores,
+ *               garantias: Map clave_nombre → garantía }
+ */
+export function completarDespedidos(datos, base = {}) {
+  const porNombre = new Map();
+  const agregar = (k, e) => { if (k) { if (!porNombre.has(k)) porNombre.set(k, []); if (!porNombre.get(k).includes(e)) porNombre.get(k).push(e); } };
+  for (const e of base.existentes || []) { agregar(normalizarNombre(e.nombre), e); agregar(normalizarNombre(e.nombre_fleet), e); }
+  const maestra = new Map();
+  for (const c of base.maestra || []) {
+    const k = c.clave_nombre || normalizarNombre(c.nombre);
+    maestra.set(k, maestra.has(k) ? null : c); // dos con el mismo nombre: no se adivina
+  }
+  const garantias = base.garantias || new Map();
+
+  return (datos || []).map((d) => {
+    if (d.rut) return d;
+    const k = normalizarNombre(d.nombre);
+    const cands = porNombre.get(k) || [];
+    const e = cands.length === 1 ? cands[0] : cands.find((x) => x.despido === d.despido);
+    if (e) {
+      return {
+        ...d, clave: e.clave, rut: e.rut || null, telefono: e.telefono || null,
+        activacion: d.activacion || e.activacion || null,
+        garantia: d.garantia ?? e.garantia ?? garantias.get(k) ?? null,
+      };
+    }
+    const c = maestra.get(k);
+    if (c) {
+      const rut = rutValido(c.rut) ? formatearRut(c.rut) : null;
+      return {
+        ...d, clave: claveDespedido(rut, d.nombre), rut, telefono: c.telefono || null,
+        activacion: d.activacion || c.activacion || null,
+        garantia: d.garantia ?? c.garantia_pagada ?? garantias.get(k) ?? null,
+      };
+    }
+    return { ...d, garantia: d.garantia ?? garantias.get(k) ?? null };
+  });
+}
+
 /** Llave estable de un despedido: su RUT si es válido, si no su nombre normalizado. */
 export function claveDespedido(rut, nombre) {
   return rut ? `rut:${rut}` : `nom:${normalizarNombre(nombre)}`;
 }
 
 export function leerDespedidos(filas) {
+  if (esFormatoOffboardings(filas)) return leerOffboardings(filas);
   return (filas || [])
     .filter((r) => texto(r['Name']))
     .map((r) => {
@@ -62,6 +176,7 @@ export function resumenDespedidos(despedidos) {
     conRentaAFavor: despedidos.filter((d) => d.balance > 0).length,
     conGarantia: despedidos.filter((d) => d.garantia > 0).length,
     sinRut: despedidos.filter((d) => !d.rut).length,
+    conMotivo: despedidos.filter((d) => d.motivo).length,
   };
 }
 

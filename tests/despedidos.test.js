@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { analizarExport } from '@/lib/fleet';
 import { payloadPara } from '@/lib/carga/payload';
-import { esExportDespedidos, leerDespedidos, liquidar, asignarPorNombre, balancesDeExport, rentaAlDespido, aplicarCambios, validarCuenta, enmascararCuenta } from '@/lib/fleet/despedidos';
+import { esExportDespedidos, leerDespedidos, completarDespedidos, liquidar, asignarPorNombre, balancesDeExport, rentaAlDespido, aplicarCambios, validarCuenta, enmascararCuenta } from '@/lib/fleet/despedidos';
 
 const fila = (o = {}) => ({
   'Phone Number': '+56911111111', Name: 'JUAN PÉREZ', Gender: '', Balance: '0', 'Bail paid': '0', Fines: '0',
@@ -162,5 +162,57 @@ describe('cuenta para devolver la garantía', () => {
   it('fuera de gerencia el número va enmascarado y sin RUT', () => {
     const m = enmascararCuenta(validarCuenta(buena).cuenta);
     expect(m).toEqual({ titular: 'Carlos Leal', banco: 'BancoEstado', tipo: 'vista', numero: '•••5678', enmascarada: true });
+  });
+});
+
+describe('export driver-offboardings (dic 2026)', () => {
+  const off = (o = {}) => ({
+    'Fire Date': '11/12/2026', Driver: 'PPD JUAN  PÉREZ', 'Termination reason': 'Other (Involuntary departure)',
+    'Eligible for reactivation on': '11/12/2029', 'Fire comment': 'Garantía $50.000', 'Reactivation reason': '-',
+    'Debt at departure': '0.00 CLP', Tenure: '30 days', Manager: 'Javiera Silva', 'Vehicle model': 'BAIC X35 (2025)',
+    'Fired by': 'Javiera Silva', 'Reactivated on': '-', ...o,
+  });
+
+  it('se reconoce por sus columnas', () => {
+    expect(analizarExport([off()], {}, '2026-12-14').tipo).toBe('despedidos');
+  });
+  it('lee fecha DD/MM, activación por antigüedad, deuda y motivo', () => {
+    const [d] = leerDespedidos([off({ 'Debt at departure': '38 473.00 CLP' })]);
+    expect(d).toMatchObject({
+      nombre: 'JUAN PÉREZ', despido: '2026-12-11', activacion: '2026-11-11', balance: -38473, garantia: null,
+      rut: null, clave: 'nom:JUAN PEREZ', motivo: 'Other (Involuntary departure)', coordinador: 'Javiera Silva', modelo: 'BAIC X35 (2025)',
+    });
+  });
+  it('sin deuda ni antigüedad no inventa balance ni activación', () => {
+    const [d] = leerDespedidos([off({ Tenure: '-' })]);
+    expect(d.balance).toBeNull();
+    expect(d.activacion).toBeNull();
+  });
+  it('un despido reactivado no cuenta', () => {
+    expect(leerDespedidos([off({ 'Reactivated on': '20/12/2026' })])).toHaveLength(0);
+  });
+  it('cae sobre el despedido ya guardado (su RUT y su garantía)', () => {
+    const [d] = completarDespedidos(leerDespedidos([off()]), {
+      existentes: [{ clave: 'rut:12.345.678-5', rut: '12.345.678-5', nombre: 'JUAN PEREZ', telefono: '+569', garantia: 50000, despido: '2026-12-11' }],
+    });
+    expect(d).toMatchObject({ clave: 'rut:12.345.678-5', rut: '12.345.678-5', telefono: '+569', garantia: 50000 });
+  });
+  it('si no estaba, toma RUT y garantía de la maestra', () => {
+    const [d] = completarDespedidos(leerDespedidos([off()]), {
+      maestra: [{ rut: '12.345.678-5', clave_nombre: 'JUAN PEREZ', telefono: '+569', garantia_pagada: 150000 }],
+    });
+    expect(d).toMatchObject({ clave: 'rut:12.345.678-5', garantia: 150000 });
+  });
+  it('dos homónimos guardados: elige el de la misma fecha', () => {
+    const existentes = [
+      { clave: 'rut:1-9', rut: '1-9', nombre: 'JUAN PEREZ', despido: '2026-10-01' },
+      { clave: 'rut:12.345.678-5', rut: '12.345.678-5', nombre: 'JUAN PEREZ', despido: '2026-12-11' },
+    ];
+    expect(completarDespedidos(leerDespedidos([off()]), { existentes })[0].clave).toBe('rut:12.345.678-5');
+  });
+  it('despedido dos veces: queda el despido más reciente', () => {
+    const p = payloadPara(analizarExport([off(), off({ 'Fire Date': '01/10/2026' })], {}, '2026-12-14'));
+    expect(p).toHaveLength(1);
+    expect(p[0].despido).toBe('2026-12-11');
   });
 });

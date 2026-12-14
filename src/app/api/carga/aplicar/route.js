@@ -15,7 +15,27 @@ import { sincronizarHoja } from '@/lib/maestra/servidor';
 import { leerFilas, billsDeFilas } from '@/lib/bills/archivo';
 import { multasDeFilas } from '@/lib/multas/reporte';
 import { guardarHistoria } from '@/lib/historia/versiones';
-import { balancesDeExport } from '@/lib/fleet/despedidos';
+import { balancesDeExport, completarDespedidos } from '@/lib/fleet/despedidos';
+
+/** Lo que hace falta de la base para completar despedidos sin RUT. */
+async function completarDespedidosDe(sb) {
+  const [ex, ma] = await Promise.all([
+    sb.from('despedidos').select('clave, rut, nombre, nombre_fleet, telefono, activacion, despido, garantia').range(0, 9999),
+    sb.from('conductores').select('rut, nombre, clave_nombre, telefono, activacion, garantia_pagada').range(0, 9999),
+  ]);
+  if (ex.error || ma.error) throw new Error((ex.error || ma.error).message);
+  // La garantía más reciente de cada nombre; la base entrega de a 1000 filas
+  const garantias = new Map();
+  for (let desde = 0; desde < 50000; desde += 1000) {
+    const { data, error } = await sb.from('conductores_balances').select('clave_nombre, garantia')
+      .gt('garantia', 0).order('fecha', { ascending: false }).order('id').range(desde, desde + 999);
+    if (error) { console.error('carga/aplicar garantias', error.message); break; }
+    for (const b of data) if (!garantias.has(b.clave_nombre)) garantias.set(b.clave_nombre, b.garantia);
+    if (data.length < 1000) break;
+  }
+  const base = { existentes: ex.data, maestra: ma.data, garantias };
+  return (datos) => completarDespedidos(datos, base);
+}
 
 /**
  * Aplica cargas ya revisadas. Cada una entra completa o no entra
@@ -71,6 +91,11 @@ export async function POST(request) {
           if (!memo.has(k)) memo.set(k, buscarConductor({ nombre: f.conductor, patente: f.patente, telefono: f.telefono }, indice)?.id ?? null);
           return memo.get(k);
         };
+      }
+      if (c.tipo === 'despedidos') {
+        // El export driver-offboardings no trae RUT: se busca en lo ya guardado
+        const completar = await completarDespedidosDe(sb);
+        conductorDe = (d) => completar([d])[0];
       }
       const datos = payloadPara(analizarExport(filas, {}, hoy), conductorDe);
       // Los despedidos van a su propia tabla (migración 0017): no tocan la maestra

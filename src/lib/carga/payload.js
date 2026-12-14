@@ -54,9 +54,15 @@ export function payloadPara(analisis, conductorDe = () => null) {
     }));
   }
   if (analisis.tipo === 'despedidos') {
-    // Una fila por despedido: dos con el mismo RUT harían fallar la carga entera
+    // conductorDe completa RUT, teléfono y garantía que el export nuevo ya no trae.
+    // Una fila por despedido: dos con la misma clave harían fallar la carga entera;
+    // si lo despidieron dos veces, manda el despido más reciente.
     const porClave = new Map();
-    for (const d of analisis.datos) porClave.set(d.clave, { ...d });
+    for (const d0 of analisis.datos) {
+      const d = conductorDe(d0) || d0;
+      const prev = porClave.get(d.clave);
+      if (!prev || (d.despido || '') >= (prev.despido || '')) porClave.set(d.clave, { ...d });
+    }
     return [...porClave.values()];
   }
   if (analisis.tipo === 'bills' || analisis.tipo === 'fines') {
