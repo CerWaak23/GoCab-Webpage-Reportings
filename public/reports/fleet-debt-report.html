@@ -2818,7 +2818,8 @@ function pagosNetos(eventos){
    semana es lo de siempre, y en cada semana con cuota, la cuota.
 
    El total del plan (la suma de sus cuotas) se aparta de lo cargado en la
-   semana en que se creó el plan y, si esa semana no alcanza, de la anterior: la
+   semana en que se creó el plan (solo lo cargado hasta ese momento) y, si esa
+   semana no alcanza, de la anterior: la
    multa suele caer justo antes de acordar el plan. Lo apartado vuelve como cargo
    en la semana de cada cuota, por su monto y hasta completar lo apartado, así
    que la deuda total no cambia: solo cambia en qué semana se pide.
@@ -2837,11 +2838,21 @@ function aplicarPlanesDePago(sem,casilla,activos){
       var total=cuotas.reduce(function(s,c){return s+Number(c.monto);},0);
       if(total<=0.5)return;
       var sab=sabadoDeSemana(new Date(a.creado));if(!sab)return;
+      /* Solo se aparta lo que ya estaba cargado cuando se hizo el plan: el
+         bloque de peaje que cae el miércoles siguiente no es parte del plan. Sin
+         esto lo apartado se corría de semana cada vez que caía un cargo nuevo. */
+      var previo={};
+      BILLS.forEach(function(b){
+        if(normalizeName(b.driver)!==drv)return;
+        var d=parseDate(b.createdAt);if(!d||isNaN(d)||d.getTime()>a.creado)return;
+        var k=sabadoDeSemana(d).getTime();previo[k]=(previo[k]||0)+parseAmt(b.amount);
+      });
       var resta=total;
       [sab.getTime(),sab.getTime()-7*MS_DIA].forEach(function(k){
         var v=sem[k]&&sem[k].drv[drv];
         if(!v||resta<=0.5)return;
-        var x=Math.min(resta,Math.max(0,v.cargado));
+        var libre=Math.max(0,(previo[k]||0)-(v.planAparte||0));
+        var x=Math.min(resta,libre,Math.max(0,v.cargado));
         v.cargado-=x;v.planAparte=(v.planAparte||0)+x;resta-=x;
       });
       var apartado=total-resta;
