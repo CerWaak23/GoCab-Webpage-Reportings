@@ -630,10 +630,10 @@ body{background:#0a0d14;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFo
           <button type="button" class="acu-tab" id="acuTabP" onclick="acuTipo('plan')" data-i18n="acu_plan">Plan de pago</button>
         </div>
         <div class="acu-form">
-          <input type="number" id="acuMonto" min="0" style="width:96px">
+          <input type="number" id="acuMonto" min="0" style="width:96px" oninput="this.dataset.manual=this.value?1:''">
           <span id="acuPlanCampos" style="display:none;gap:6px;align-items:center">
             <span style="font-size:11px;color:#6b7280" data-i18n="acu_cada_semana">cada semana ×</span>
-            <input type="number" id="acuCuotas" min="2" max="26" value="4" style="width:52px">
+            <input type="number" id="acuCuotas" min="2" max="26" value="4" style="width:52px" oninput="acuSugerirCuota()">
             <span style="font-size:11px;color:#6b7280" data-i18n="acu_desde">desde</span>
           </span>
           <input type="date" id="acuFecha">
@@ -3232,7 +3232,7 @@ function abrirComentario(drv){
   if(htm){h.style.display='';h.innerHTML=htm;}else{h.style.display='none';h.innerHTML='';}
   acuTipo('compromiso');
   document.getElementById('acuNota').placeholder=t('acu_ph_nota');
-  document.getElementById('acuMonto').value='';document.getElementById('acuNota').value='';
+  acuLimpiarMonto();document.getElementById('acuNota').value='';
   document.getElementById('acuFecha').value='';
   document.getElementById('acuEstado').textContent='';
   pintarAcuerdos();
@@ -3593,12 +3593,26 @@ function pintarListaAcuerdos(){
 document.addEventListener('keydown',function(e){if(e.key==='Escape'){cerrarAcuerdos();}});
 
 /* ── La sección dentro del modal de gestión ── */
+/* Monto de la cuota de un plan: la deuda pendiente dividida en las cuotas
+   (15-12-2026, pedido de Andrés). Se recalcula al cambiar cuántas cuotas son,
+   salvo que el coordinador haya escrito el monto a mano. */
+function acuSugerirCuota(){
+  var m=document.getElementById('acuMonto');
+  if(!m||_acuTipo!=='plan'||m.dataset.manual)return;
+  var n=Math.max(1,parseInt(document.getElementById('acuCuotas').value,10)||0);
+  var total=_comDrv?_comPendiente(_comDrv):0;
+  m.value=total>0?Math.ceil(total/n):'';
+}
+function acuLimpiarMonto(){var m=document.getElementById('acuMonto');m.value='';m.dataset.manual='';}
 function acuTipo(tipo){
   _acuTipo=tipo;
   document.getElementById('acuTabC').className='acu-tab'+(tipo==='compromiso'?' on':'');
   document.getElementById('acuTabP').className='acu-tab'+(tipo==='plan'?' on':'');
   document.getElementById('acuPlanCampos').style.display=tipo==='plan'?'inline-flex':'none';
   document.getElementById('acuMonto').placeholder=t(tipo==='plan'?'acu_ph_cuota':'acu_ph_monto');
+  var m=document.getElementById('acuMonto');
+  if(tipo!=='plan'&&!m.dataset.manual)m.value='';
+  acuSugerirCuota();
 }
 function pintarAcuerdos(){
   var drv=_comDrv;if(!drv)return;
@@ -3688,7 +3702,7 @@ async function agregarAcuerdo(){
   acuAviso(t('gest_guardando'),true);
   var ok=await guardarAcuerdos(drv,function(l){l.push(nuevo);return l;});
   if(!ok){acuAviso(t('gest_err'),false);return;}
-  document.getElementById('acuMonto').value='';document.getElementById('acuNota').value='';
+  acuLimpiarMonto();document.getElementById('acuNota').value='';
   acuAviso(t('gest_guardado'),true);
   pintarAcuerdos();renderEvolTable();renderWeeklyBreakdown();actualizarBadgeAcuerdos();
 }
