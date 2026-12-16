@@ -4,6 +4,10 @@ const nextConfig = {
   // se puede empaquetar con webpack.
   experimental: {
     serverComponentsExternalPackages: ['@react-pdf/renderer'],
+    // Plantillas Word de los contratos: se leen del disco en la ruta de la API.
+    outputFileTracingIncludes: {
+      '/api/contratos/**': ['./src/lib/contratos/plantillas/**'],
+    },
   },
   // Allow Google Sheets/Drive embeds in iframes
   async headers() {

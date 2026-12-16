@@ -36,7 +36,16 @@ export function usuarioDesdeFila(f) {
     isManager: f.rol === 'gerencia' || f.rol === 'admin',
     // Coordinador autorizado a marcar «Hecho» (devuelto / publicado en DICOM)
     cierraDespedidos: !!f.cierra_despedidos,
+    // Onboarding: arma contratos de conductores nuevos
+    haceContratos: !!f.hace_contratos,
   };
+}
+
+/** Gerencia, o un usuario con `hace_contratos` en la tabla (onboarding), arma contratos. */
+export async function puedeHacerContratos(user) {
+  if (user?.isManager) return true;
+  const r = await buscarUsuario(user?.email);
+  return !!(r.ok && r.usuario?.haceContratos);
 }
 
 /** Gerencia, o un usuario con `cierra_despedidos` en la tabla, confirma devoluciones y DICOM. */

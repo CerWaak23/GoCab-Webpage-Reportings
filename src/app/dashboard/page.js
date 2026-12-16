@@ -4,12 +4,14 @@ import LogoutButton from '@/components/LogoutButton';
 import LangSwitcher from '@/components/LangSwitcher';
 import CurrencySwitcher from '@/components/CurrencySwitcher';
 import LocalizedDashboard from '@/components/LocalizedDashboard';
+import { puedeHacerContratos } from '@/lib/usuarios';
 
 export default async function Dashboard() {
   const session = await getAppSession();
   if (!session) redirect('/');
 
   const { gocabName, role, isManager } = session.user;
+  const verContratos = await puedeHacerContratos(session.user);
   const firstName = gocabName?.split(' ')[0] ?? session.user.name?.split(' ')[0] ?? 'Hola';
 
   return (
@@ -33,7 +35,7 @@ export default async function Dashboard() {
         </div>
       </header>
 
-      <LocalizedDashboard firstName={firstName} role={role} isManager={isManager} />
+      <LocalizedDashboard firstName={firstName} role={role} isManager={isManager} verContratos={verContratos} />
     </div>
   );
 }

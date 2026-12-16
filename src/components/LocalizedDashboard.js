@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { LANGS } from './LangSwitcher';
 import { puedeVerSeccion } from '@/lib/i18n/secciones';
 
-export default function LocalizedDashboard({ firstName, role, isManager, verPagos = false }) {
+export default function LocalizedDashboard({ firstName, role, isManager, verPagos = false, verContratos = false }) {
   const [lang, setLang] = useState('es');
 
   useEffect(() => {
@@ -161,6 +161,30 @@ export default function LocalizedDashboard({ firstName, role, isManager, verPago
             <div>
               <p className="font-semibold text-sm">{t.carga_title}</p>
               <p className="text-gray-500 text-xs mt-0.5">{t.carga_sub}</p>
+            </div>
+          </div>
+          <svg className="w-4 h-4 text-gray-600 group-hover:text-sky-400 transition"
+            fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+          </svg>
+        </Link>
+        )}
+
+        {verContratos && (
+        <Link
+          href="/contratos"
+          className="group flex items-center justify-between p-6 rounded-2xl bg-gray-900 border border-gray-800 hover:border-sky-500/40 hover:bg-gray-900/80 transition"
+        >
+          <div className="flex items-center gap-4">
+            <div className="w-10 h-10 rounded-xl bg-sky-500/15 flex items-center justify-center shrink-0">
+              <svg className="w-5 h-5 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
+                  d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+              </svg>
+            </div>
+            <div>
+              <p className="font-semibold text-sm">{t.ct_title}</p>
+              <p className="text-gray-500 text-xs mt-0.5">{t.ct_sub}</p>
             </div>
           </div>
           <svg className="w-4 h-4 text-gray-600 group-hover:text-sky-400 transition"
