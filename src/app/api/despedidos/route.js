@@ -54,7 +54,7 @@ export async function GET() {
 
   const sb = supabaseServidor();
   const [desp, gest, carga, camb, autos] = await Promise.all([
-    sb.from('despedidos').select('clave, rut, nombre, nombre_fleet, telefono, activacion, despido, balance, garantia, comentario, actualizado'),
+    sb.from('despedidos').select('clave, rut, nombre, nombre_fleet, telefono, activacion, despido, balance, garantia, comentario, actualizado, solo_gobills'),
     sb.from('despedidos_gestion').select('*'),
     sb.from('cargas').select('archivo, creado, usuario_email').eq('tipo', 'despedidos').eq('aplicada', true)
       .order('creado', { ascending: false }).limit(1),
@@ -270,7 +270,8 @@ async function ultimosBalances(sb, despedidos) {
     if (suyas.length) out.set(d.clave, suyas[suyas.length - 1]);
     patentesDe.set(d.clave, new Set(suyas.map((f) => String(f.patente || '').toUpperCase()).filter(Boolean)));
     // Activo con el mismo RUT en un export posterior al despido: cambio de auto.
-    const despues = d.rut && d.despido ? todas.filter((f) => enChile(f.fecha).fecha > d.despido) : [];
+    // solo_gobills: sigue activo en Fleet a propósito, no es un cambio de auto.
+    const despues = d.rut && d.despido && !d.solo_gobills ? todas.filter((f) => enChile(f.fecha).fecha > d.despido) : [];
     if (despues.length) {
       const u = despues[despues.length - 1];
       volvio.set(d.clave, { desde: enChile(despues[0].fecha).fecha, patente: u.patente || null });

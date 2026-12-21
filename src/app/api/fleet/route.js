@@ -49,7 +49,7 @@ async function fichasConductores() {
 async function despedidosVigentes(fichas) {
   try {
     const sb = supabaseServidor();
-    const { data, error } = await sb.from('despedidos').select('rut, nombre, nombre_fleet, despido');
+    const { data, error } = await sb.from('despedidos').select('rut, nombre, nombre_fleet, despido, solo_gobills');
     if (error) throw error;
     const ruts = (data || []).map((d) => d.rut).filter(Boolean);
     const volvieron = new Set();
@@ -63,7 +63,9 @@ async function despedidosVigentes(fichas) {
     const porRut = new Set();
     const porNombre = new Set();
     for (const d of data || []) {
-      if (!d.despido || (d.rut && volvieron.has(d.rut))) continue;
+      // solo_gobills: Fleet lo sigue teniendo activo a propósito (retiene el auto
+      // y se le sigue cobrando); aparecer en un export posterior no es que volvió.
+      if (!d.despido || (d.rut && volvieron.has(d.rut) && !d.solo_gobills)) continue;
       if (d.rut) porRut.add(soloRut(d.rut));
       for (const n of [d.nombre, d.nombre_fleet].filter(Boolean).map(claveNombre)) {
         const otro = (fichas?.activos || []).some((c) => [c.nombre, c.nombre_fleet].filter(Boolean).map(claveNombre).includes(n)
