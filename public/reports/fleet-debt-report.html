@@ -1046,6 +1046,16 @@ function hoyChile(){
   var p=new Date().toLocaleDateString('en-CA',{timeZone:'America/Santiago'}).split('-');
   return new Date(Date.UTC(+p[0],+p[1]-1,+p[2]));
 }
+/* La hora de un pago es la del archivo que lo trajo, y llega en UTC. El reporte
+   agrupa por el día UTC, así que un pago cargado un viernes después de las 21:00
+   de Chile caía en sábado, o sea en la semana siguiente (18-12-2026: un millón de
+   pesos). Se pasa al día y la hora de Chile, escritos como si fueran UTC. Lo que
+   viene sin zona ya está en hora local y no se toca. */
+function aHoraChile(iso){
+  if(!/T.*(Z|[+-]\d\d:?\d\d)$/.test(String(iso||'')))return iso;
+  var d=new Date(iso);if(isNaN(d))return iso;
+  return d.toLocaleString('sv-SE',{timeZone:'America/Santiago'}).replace(' ','T')+'.000Z';
+}
 // Sábado en que empieza la semana (sábado a viernes) que contiene esa fecha
 function sabadoDeSemana(d){
   if(!d||isNaN(d))return null;
@@ -1336,7 +1346,11 @@ async function loadData(){
     var pagosMultas=((multasJson&&multasJson.paymentEvents)||[]).map(function(p){
       return unidaA[p.reference]?Object.assign({},p,{driver:unidaA[p.reference]}):p;
     });
-    ALL_PAYMENT_EVENTS=ALL_PAYMENT_EVENTS.concat(pagosMultas);
+    // instante: el momento real del pago, para compararlo con la hora de un compromiso
+    ALL_PAYMENT_EVENTS=ALL_PAYMENT_EVENTS.concat(pagosMultas).map(function(p){
+      return Object.assign({},p,{date:aHoraChile(p.date),instante:p.date});
+    });
+    SNAPSHOTS=SNAPSHOTS.map(function(x){return Object.assign({},x,{date:aHoraChile(x.date)});});
     excluirCargos();
     consolidarPeajes(); // el peaje pasa a contar el miércoles que cierra su tramo
     var fleetDrivers=fleetJson.drivers||[];
@@ -3383,7 +3397,7 @@ function acuPagadoDesde(drv,desde){
   var s=0;
   ALL_PAYMENT_EVENTS.forEach(function(p){
     if(normalizeName(p.driver)!==drv)return;
-    var d=parseDate(p.date);
+    var d=parseDate(p.instante||p.date);
     if(d&&!isNaN(d)&&d.getTime()>=desde)s+=Number(p.amount)||0;
   });
   return s;
