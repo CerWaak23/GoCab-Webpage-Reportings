@@ -252,6 +252,8 @@ body{background:#0a0d14;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFo
 /* Historial semanal: boton en el encabezado y popup con todas las semanas */
 .wk-hist-btn{background:#111827;border:1px solid #1f2937;color:#93c5fd;font-size:11px;font-weight:600;border-radius:8px;padding:7px 13px;cursor:pointer;white-space:nowrap;font-family:inherit;transition:border-color .15s,color .15s}
 .wk-hist-btn:hover{border-color:#334155;color:#bfdbfe}
+.wk-imp-btn{background:none;border:1px solid #374151;color:#93c5fd;font-size:10px;font-weight:600;border-radius:6px;padding:2px 8px;margin-left:6px;cursor:pointer;font-family:inherit}
+.wk-imp-btn:hover{border-color:#60a5fa;color:#bfdbfe}
 .hmodal{position:fixed;inset:0;background:rgba(3,7,18,.72);display:flex;align-items:center;justify-content:center;z-index:90;padding:20px}
 .hbox{background:#0b1120;border:1px solid #1f2937;border-radius:16px;width:100%;max-width:760px;max-height:86vh;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.6)}
 .hhdr{padding:18px 22px 14px;border-bottom:1px solid #1f2937;display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
@@ -481,6 +483,32 @@ body{background:#0a0d14;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFo
       <button class="wk-hist-btn" onclick="abrirHistorial()" data-i18n="wk_hist_btn">🕘 Ver historial</button>
     </div>
     <div class="wk-grid" id="wkGrid"></div>
+  </div>
+
+  <!-- Quiénes dejaron el "Sigue impago" de una tarjeta semanal -->
+  <div id="impModal" class="hmodal" style="display:none" onclick="if(event.target===this)cerrarImpagos()">
+    <div class="hbox">
+      <div class="hhdr">
+        <div>
+          <h3 id="impTitulo"></h3>
+          <p data-i18n="wk_imp_sub">Conductores con parte de esa semana sin cubrir, del que más debe al que menos.</p>
+        </div>
+        <button class="hclose" onclick="cerrarImpagos()" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="hscroll">
+        <table class="htab">
+          <thead><tr>
+            <th data-i18n="wk_imp_col_cond">Conductor</th>
+            <th data-i18n="wk_hist_col_carg">Cargado</th>
+            <th data-i18n="wk_imp_col_pag">Cubierto</th>
+            <th data-i18n="wk_imp_col_falta">Falta</th>
+            <th data-i18n="wk_imp_col_hoy">Debe hoy en total</th>
+          </tr></thead>
+          <tbody id="impBody"></tbody>
+        </table>
+      </div>
+      <div class="hfoot" id="impFoot"></div>
+    </div>
   </div>
 
   <!-- Historial semanal: todas las semanas, no solo las cuatro de las tarjetas -->
@@ -760,6 +788,7 @@ var T = {
       wk_falta_bloque:'Semana en curso',wk_falta_bloque_sub:'El peaje de la semana entra el miércoles · por ahora solo se ve lo que ya se pagó',
       wk_caja:'Caja de la semana:',
       wk_hist_btn:'🕘 Ver historial',
+      wk_imp_btn:'Ver quiénes',wk_imp_title:'Sigue impago',wk_imp_sub:'Conductores con parte de esa semana sin cubrir, del que más debe al que menos.',wk_imp_col_cond:'Conductor',wk_imp_col_pag:'Cubierto',wk_imp_col_falta:'Falta',wk_imp_col_hoy:'Debe hoy en total',wk_imp_otra:'Boletas de esa semana pagadas: lo que debe es de otra semana',wk_imp_nota:'conductores · los pagos cubren primero la semana en que entran y lo que sobra baja a las anteriores',
       wk_hist_title:'Historial semanal de cobranza',
       wk_hist_sub:'Cada fila es una semana de sábado a viernes: lo cargado y cuánto está pagado a hoy. De la más nueva a la más vieja.',
       wk_hist_prom:'Recuperación últimas 8',wk_hist_bajo:'Semanas bajo 80%',wk_hist_nocub:'Sigue sin pagar',
@@ -832,6 +861,7 @@ var T = {
       wk_falta_bloque:'Week in progress',wk_falta_bloque_sub:'Weekly tolls land on Wednesday · for now this only shows what has been paid',
       wk_caja:'Cash this week:',
       wk_hist_btn:'🕘 View history',
+      wk_imp_btn:'See who',wk_imp_title:'Still unpaid',wk_imp_sub:'Drivers with part of that week not covered, largest first.',wk_imp_col_cond:'Driver',wk_imp_col_pag:'Covered',wk_imp_col_falta:'Missing',wk_imp_col_hoy:'Owes today in total',wk_imp_otra:'Bills from that week are paid: what they owe is from another week',wk_imp_nota:'drivers · payments cover the week they arrive in first, and what is left goes to earlier weeks',
       wk_hist_title:'Weekly collection history',
       wk_hist_sub:'Each row is one Saturday-to-Friday week: what was charged and how much of it is paid by now. Newest first.',
       wk_hist_prom:'Recovery, last 8',wk_hist_bajo:'Weeks below 80%',wk_hist_nocub:'Still unpaid',
@@ -904,6 +934,7 @@ var T = {
       wk_falta_bloque:'Неделя в процессе',wk_falta_bloque_sub:'Пошлины недели приходят в среду · пока видно только оплаченное',
       wk_caja:'Поступления недели:',
       wk_hist_btn:'🕘 История',
+      wk_imp_btn:'Показать кто',wk_imp_title:'Не оплачено',wk_imp_sub:'Водители, у которых часть этой недели не покрыта, от большего долга к меньшему.',wk_imp_col_cond:'Водитель',wk_imp_col_pag:'Покрыто',wk_imp_col_falta:'Не хватает',wk_imp_col_hoy:'Общий долг сегодня',wk_imp_otra:'Счета этой недели оплачены: долг относится к другой неделе',wk_imp_nota:'водителей · платёж сначала покрывает неделю поступления, остаток идёт на прежние недели',
       wk_hist_title:'История еженедельного взыскания',
       wk_hist_sub:'Каждая строка — неделя с субботы по пятницу: начисленное и сколько из этого оплачено на сегодня. Сначала самые новые.',
       wk_hist_prom:'Взыскано за 8 недель',wk_hist_bajo:'Недель ниже 80%',wk_hist_nocub:'Всё ещё не оплачено',
@@ -3033,6 +3064,7 @@ function computeWeeklyBreakdown(todas){
     // de esta semana bajó a deuda anterior.
     var cubierto=Math.min(s.cargado,s.cubierto);
     return {
+      ini:s.ini,
       weekNum:i+1,
       weekKey:lbl,
       label:lbl,
@@ -3089,7 +3121,8 @@ function renderWeeklyBreakdown(){
       +'<span class="wk-pagado">'+fmtShort(w.sinBloque?tot:w.cubierto)+' '+t(w.sinBloque?'wk_recibido':'wk_cubierto')+'</span></div>'
       +(w.sinBloque?'':'<div class="wk-bar"><div class="wk-bar-actual" style="width:'+wA+'%"></div><div class="wk-bar-vieja" style="width:'+wV+'%"></div></div>')
       +'<div class="wk-bar-labels">'
-      +(w.sinBloque?'':'<span><span class="wk-dot actual"></span>'+t('wk_pagado')+' '+fmtShort(w.cubierto)+'</span><span><span class="wk-dot vieja"></span>'+t('wk_impago')+' '+fmtShort(w.pendienteSemana)+'</span>')
+      +(w.sinBloque?'':'<span><span class="wk-dot actual"></span>'+t('wk_pagado')+' '+fmtShort(w.cubierto)+'</span><span><span class="wk-dot vieja"></span>'+t('wk_impago')+' '+fmtShort(w.pendienteSemana)
+        +(w.pendienteSemana>0.5?'<button class="wk-imp-btn" onclick="abrirImpagos('+w.ini+')">'+t('wk_imp_btn')+'</button>':'')+'</span>')
       +(tot>0?'<span style="flex-basis:100%;color:#6b7280">'+t('wk_caja')+' '+fmtShort(tot)+' '+t('wk_recibidos')
         +(w.pagadoVieja>0&&!w.sinBloque?' ('+fmtShort(w.pagadoVieja)+' '+t('wk_anteriores')+')':'')+'</span>':'')+'</div>'
       +'<div class="wk-pct-box" style="background:'+pBg+';border:1px solid '+pBorder+'"><div class="wk-pct" style="color:'+pColor+'">'+pMain+'</div><div class="wk-pct-sub" style="color:'+pColor+'">'+pSub+'</div></div>'
@@ -3097,7 +3130,49 @@ function renderWeeklyBreakdown(){
   });
   document.getElementById('wkGrid').innerHTML=html;
   if(_histAbierto)renderHistorial(); // sigue los filtros y el cambio de idioma
+  if(_impSemana!==null)renderImpagos();
 }
+
+/* ── QUIÉN DEJÓ EL IMPAGO DE UNA SEMANA ────────────────────────────────────
+   El detalle del "Sigue impago" de una tarjeta. Sale de la misma cascada, así que
+   la suma de la columna Falta es el número de la tarjeta, con los filtros puestos.
+   La cascada no mira qué boleta se pagó: un conductor puede tener pagadas las de
+   esa semana y salir acá porque su pago cubrió primero otra. Se dice en su fila,
+   para que nadie le cobre algo que ya pagó. */
+var _impSemana=null;
+function abrirImpagos(ini){_impSemana=ini;renderImpagos();document.getElementById('impModal').style.display='flex';}
+function cerrarImpagos(){_impSemana=null;document.getElementById('impModal').style.display='none';}
+function impagosDeSemana(ini){
+  var semanas=semanasPorConductor(),deuda=semanas.deudaReal||{};
+  var s=semanas.filter(function(x){return x.ini===ini;})[0];if(!s)return[];
+  var boletas={}; // lo que falta de las boletas de esa semana, por conductor
+  BILLS.forEach(function(b){
+    var d=parseDate(b.createdAt);if(!d||isNaN(d)||sabadoDeSemana(d).getTime()!==ini)return;
+    var drv=normalizeName(b.driver);
+    boletas[drv]=(boletas[drv]||0)+parseAmt(b.amount)-parseAmt(b.paidAmount);
+  });
+  return Object.keys(s.drv).map(function(drv){
+    var v=s.drv[drv],falta=v.cargado-v.cubierto;
+    return {drv:drv,coord:coordOf(drv),cargado:v.cargado,cubierto:v.cubierto,falta:falta,
+            hoy:Math.max(0,deuda[drv]||0),
+            otraSemana:!v.planCuota&&(boletas[drv]||0)<=0.5};
+  }).filter(function(x){return x.falta>0.5;}).sort(function(a,b){return b.falta-a.falta;});
+}
+function renderImpagos(){
+  var w=computeWeeklyBreakdown(true).filter(function(x){return x.ini===_impSemana;})[0];
+  var filas=impagosDeSemana(_impSemana);
+  document.getElementById('impTitulo').textContent=t('wk_imp_title')+' · '+(w?w.label+' · '+fmtAmt(w.pendienteSemana):'');
+  document.getElementById('impBody').innerHTML=filas.map(function(x){
+    return '<tr><td><div style="font-weight:600;color:#e2e8f0">'+esc(x.drv)+'</div>'
+      +'<div class="h-cob">'+esc(x.coord)+'</div>'
+      +(x.otraSemana?'<div class="h-cob" style="color:#fbbf24;white-space:normal">'+t('wk_imp_otra')+'</div>':'')+'</td>'
+      +'<td>'+fmtAmt(x.cargado)+'</td><td>'+fmtAmt(x.cubierto)+'</td>'
+      +'<td style="color:#f87171;font-weight:700">'+fmtAmt(x.falta)+'</td>'
+      +'<td>'+fmtAmt(x.hoy)+'</td></tr>';
+  }).join('');
+  document.getElementById('impFoot').textContent=filas.length+' '+t('wk_imp_nota');
+}
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&_impSemana!==null)cerrarImpagos();});
 
 /* ── HISTORIAL SEMANAL ─────────────────────────────────────────────────────
    Las tarjetas muestran cuatro semanas; acá están todas, con el mismo cálculo.
