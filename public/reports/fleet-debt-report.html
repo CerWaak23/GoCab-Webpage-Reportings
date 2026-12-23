@@ -400,6 +400,7 @@ body{background:#0a0d14;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFo
         <div class="kpi-label" style="color:#fb923c" data-i18n="kpi_rm_faltan">Faltan por pagar renta y/o membresía</div>
         <div class="kpi-value" id="kpiRentaFaltan" style="color:#fb923c">—</div>
         <div class="kpi-sub" id="kpiRentaFaltanSub">—</div>
+        <div><button class="wk-imp-btn" id="kpiRentaBtn" style="display:none;margin-left:0" onclick="abrirRenta()" data-i18n="wk_imp_btn">Ver quiénes</button></div>
       </div>
       <div class="kpi-card" style="border-color:#c2410c55;background:#1a0d05">
         <div class="kpi-label" style="color:#fb923c" data-i18n="kpi_rm_deuda">Renta y/o membresía por cobrar</div>
@@ -520,6 +521,30 @@ body{background:#0a0d14;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFo
         </table>
       </div>
       <div class="hfoot" id="impFoot"></div>
+    </div>
+  </div>
+
+  <!-- Quiénes deben renta y/o membresía -->
+  <div id="rentaModal" class="hmodal" style="display:none" onclick="if(event.target===this)cerrarRenta()">
+    <div class="hbox">
+      <div class="hhdr">
+        <div>
+          <h3 data-i18n="kpi_rm_deuda">Renta y/o membresía por cobrar</h3>
+          <p id="rentaSub"></p>
+        </div>
+        <button class="hclose" onclick="cerrarRenta()" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="hscroll">
+        <table class="htab">
+          <thead><tr>
+            <th data-i18n="wk_imp_col_cond">Conductor</th>
+            <th data-i18n="kpi_rm_col_auto">Auto</th>
+            <th data-i18n="wk_imp_col_falta">Por cobrar</th>
+          </tr></thead>
+          <tbody id="rentaBody"></tbody>
+        </table>
+      </div>
+      <div class="hfoot" id="rentaFoot"></div>
     </div>
   </div>
 
@@ -790,7 +815,7 @@ var T = {
       paid_col:'Pagado',pending_debt:'Deuda Pend.',recovery:'Recuperación',main_type:'Tipo',
       all_types:'Todos',all_statuses:'Todos los estados',search:'Buscar conductor...',
       filter_by_type:'Filtrar por tipo',filter_by_coord:'Coordinador',filter_active_note:'Todo el reporte está filtrado',
-      kpi_rm_faltan:'Faltan por pagar renta y/o membresía',kpi_rm_deuda:'Renta y/o membresía por cobrar',kpi_rm_de:'de',kpi_rm_activos:'conductores activos',kpi_rm_sin_dato:'sin balance en Fleet',kpi_rm_al:'Según drivers del',kpi_rm_viejo:'falta subir drivers con el cobro del',kpi_rm_nada:'Sin datos de drivers',
+      kpi_rm_faltan:'Faltan por pagar renta y/o membresía',kpi_rm_deuda:'Renta y/o membresía por cobrar',kpi_rm_de:'de',kpi_rm_activos:'conductores activos',kpi_rm_sin_dato:'sin balance en Fleet',kpi_rm_al:'Según drivers del',kpi_rm_viejo:'falta subir drivers con el cobro del',kpi_rm_nada:'Sin datos de drivers',kpi_rm_col_auto:'Auto',kpi_rm_nadie:'Nadie debe renta ni membresía',kpi_rm_revisar:'Sin balance en Fleet, no se sabe si deben:',
       kpi_multas_perdida:'Pérdida en Multas — Despedidos',kpi_multas_perdida_sub:'conductores despedidos con multas',kpi_multas_deuda:'Deuda de Conductores por Multas',
       kpi_multas_deuda_sub:'conductores activos con multas',
       wk_title:'📅 Desglose Semanal de Cobranza',
@@ -864,7 +889,7 @@ var T = {
       paid_col:'Paid',pending_debt:'Pending Debt',recovery:'Recovery',main_type:'Type',
       all_types:'All',all_statuses:'All statuses',search:'Search driver...',
       filter_by_type:'Filter by type',filter_by_coord:'Coordinator',filter_active_note:'The whole report is filtered',
-      kpi_rm_faltan:'Yet to pay rent and/or membership',kpi_rm_deuda:'Rent and/or membership to collect',kpi_rm_de:'of',kpi_rm_activos:'active drivers',kpi_rm_sin_dato:'without a Fleet balance',kpi_rm_al:'From the drivers file of',kpi_rm_viejo:'upload drivers with the charge of',kpi_rm_nada:'No drivers data',
+      kpi_rm_faltan:'Yet to pay rent and/or membership',kpi_rm_deuda:'Rent and/or membership to collect',kpi_rm_de:'of',kpi_rm_activos:'active drivers',kpi_rm_sin_dato:'without a Fleet balance',kpi_rm_al:'From the drivers file of',kpi_rm_viejo:'upload drivers with the charge of',kpi_rm_nada:'No drivers data',kpi_rm_col_auto:'Car',kpi_rm_nadie:'Nobody owes rent or membership',kpi_rm_revisar:'No Fleet balance, unknown if they owe:',
       kpi_multas_perdida:'Fine Losses — Former Drivers',kpi_multas_perdida_sub:'former drivers with fines',kpi_multas_deuda:'Driver Debt from Fines',
       kpi_multas_deuda_sub:'active drivers with fines',
       wk_title:'📅 Weekly Collection Breakdown',
@@ -938,7 +963,7 @@ var T = {
       paid_col:'Оплачено',pending_debt:'Задолженность',recovery:'Погашение',main_type:'Тип',
       all_types:'Все',all_statuses:'Все статусы',search:'Поиск водителя...',
       filter_by_type:'Фильтр по типу',filter_by_coord:'Координатор',filter_active_note:'Весь отчёт отфильтрован',
-      kpi_rm_faltan:'Не оплатили аренду и/или членство',kpi_rm_deuda:'Аренда и/или членство к взысканию',kpi_rm_de:'из',kpi_rm_activos:'активных водителей',kpi_rm_sin_dato:'без баланса в Fleet',kpi_rm_al:'По файлу drivers от',kpi_rm_viejo:'загрузите drivers с начислением от',kpi_rm_nada:'Нет данных drivers',
+      kpi_rm_faltan:'Не оплатили аренду и/или членство',kpi_rm_deuda:'Аренда и/или членство к взысканию',kpi_rm_de:'из',kpi_rm_activos:'активных водителей',kpi_rm_sin_dato:'без баланса в Fleet',kpi_rm_al:'По файлу drivers от',kpi_rm_viejo:'загрузите drivers с начислением от',kpi_rm_nada:'Нет данных drivers',kpi_rm_col_auto:'Авто',kpi_rm_nadie:'Долгов по аренде и членству нет',kpi_rm_revisar:'Нет баланса в Fleet, долг неизвестен:',
       kpi_multas_perdida:'Потери по штрафам — уволенные',kpi_multas_perdida_sub:'уволенных водителей со штрафами',kpi_multas_deuda:'Долг водителей по штрафам',
       kpi_multas_deuda_sub:'активных водителей со штрафами',
       wk_title:'📅 Недельная разбивка сборов',
@@ -1834,23 +1859,43 @@ function clearTypeFilter(){setTypeFilter(null);}
    y no por fila: quien tiene un auto en taller sale dos veces en la planilla con el
    mismo balance. El que tiene saldo a favor no le descuenta deuda a los demás. */
 function rentaPendiente(filas){
-  var r={deudores:0,monto:0,conDato:0,sinDato:0,al:null},porNombre={};
+  var r={deudores:0,monto:0,conDato:0,sinDato:0,al:null,lista:[],sinBalance:[]},porNombre={},info={};
   filas.forEach(function(fr){
     var ren=fr.renta||{};
     if(ren.balanceAl)r.al=ren.balanceAl;
     var b=ren.balance==null?null:Number(ren.balance);
     if(porNombre[fr.nameNorm]==null)porNombre[fr.nameNorm]=b;
+    var x=info[fr.nameNorm]||(info[fr.nameNorm]={coord:fr.coordinador||'',autos:[]});
+    if(fr.patente)x.autos.push(fr.patente);
   });
   Object.keys(porNombre).forEach(function(n){
     var b=porNombre[n];
-    if(b==null){r.sinDato++;return;}
+    if(b==null){r.sinDato++;r.sinBalance.push(n);return;}
     r.conDato++;
-    if(b<0){r.deudores++;r.monto-=b;}
+    if(b<0){r.deudores++;r.monto-=b;r.lista.push({drv:n,coord:info[n].coord,autos:info[n].autos,monto:-b});}
   });
+  r.lista.sort(function(a,b){return b.monto-a.monto||(a.drv<b.drv?-1:1);});
   return r;
+}
+var _renta=null,_rentaAbierta=false;
+function abrirRenta(){_rentaAbierta=true;renderRentaLista();document.getElementById('rentaModal').style.display='flex';}
+function cerrarRenta(){_rentaAbierta=false;document.getElementById('rentaModal').style.display='none';}
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&_rentaAbierta)cerrarRenta();});
+function renderRentaLista(){
+  var r=_renta;if(!r)return;
+  document.getElementById('rentaBody').innerHTML=r.lista.length?r.lista.map(function(x){
+    return '<tr><td><div style="font-weight:600;color:#e2e8f0">'+esc(x.drv)+'</div><div class="h-cob">'+esc(x.coord)+'</div></td>'
+      +'<td>'+esc(x.autos.join(', '))+'</td>'
+      +'<td style="color:#fb923c;font-weight:700">'+fmtAmt(x.monto)+'</td></tr>';
+  }).join(''):'<tr><td colspan="3" style="color:#34d399;white-space:normal">✓ '+t('kpi_rm_nadie')+'</td></tr>';
+  setText('rentaSub',r.deudores+' '+t('kpi_rm_de')+' '+(r.conDato+r.sinDato)+' '+t('kpi_rm_activos')+' · '+fmtAmt(r.monto));
+  setText('rentaFoot',r.sinBalance.length?t('kpi_rm_revisar')+' '+r.sinBalance.join(', '):'');
 }
 function renderRentaPendiente(filas){
   var r=rentaPendiente(filas);
+  _renta=r;
+  document.getElementById('kpiRentaBtn').style.display=r.deudores||(r.conDato&&r.sinDato)?'':'none';
+  if(_rentaAbierta)renderRentaLista(); // sigue el filtro y el cambio de idioma
   if(!r.conDato){
     setText('kpiRentaFaltan','—');setText('kpiRentaFaltanSub',t('kpi_rm_nada'));
     setText('kpiRentaDeuda','—');setText('kpiRentaDeudaSub',t('kpi_rm_nada'));

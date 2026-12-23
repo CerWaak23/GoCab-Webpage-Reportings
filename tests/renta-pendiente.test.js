@@ -16,4 +16,10 @@ describe('renta y/o membresía por cobrar', () => {
   it('sin balance no se da por pagado', () => {
     expect(pendiente([fila('A', null), { nameNorm: 'B', renta: null }])).toMatchObject({ deudores: 0, conDato: 0, sinDato: 2 });
   });
+  it('la lista suma lo mismo que la tarjeta, del que más debe al que menos', () => {
+    const r = pendiente([fila('A', -100), { ...fila('B', -300), coordinador: 'X', patente: 'AA11' }, { ...fila('B', -300), patente: 'BB22' }, fila('C', null), fila('D', 5)]);
+    expect(r.lista).toEqual([{ drv: 'B', coord: 'X', autos: ['AA11', 'BB22'], monto: 300 }, { drv: 'A', coord: '', autos: [], monto: 100 }]);
+    expect(r.lista.reduce((a, x) => a + x.monto, 0)).toBe(r.monto);
+    expect(r.sinBalance).toEqual(['C']);
+  });
 });
