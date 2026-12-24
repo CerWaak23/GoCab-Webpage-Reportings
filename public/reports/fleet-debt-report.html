@@ -505,7 +505,7 @@ body{background:#0a0d14;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFo
       <div class="hhdr">
         <div>
           <h3 id="impTitulo"></h3>
-          <p data-i18n="wk_imp_sub">Primero, a quién cobrarle boletas de esa semana. Abajo, los que ya las pagaron.</p>
+          <p data-i18n="wk_imp_sub">Conductores con parte de esa semana sin cubrir, del que más debe al que menos.</p>
         </div>
         <button class="hclose" onclick="cerrarImpagos()" aria-label="Cerrar">✕</button>
       </div>
@@ -514,7 +514,8 @@ body{background:#0a0d14;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFo
           <thead><tr>
             <th data-i18n="wk_imp_col_cond">Conductor</th>
             <th data-i18n="wk_hist_col_carg">Cargado</th>
-            <th data-i18n="wk_imp_col_falta">Por cobrar</th>
+            <th data-i18n="wk_imp_col_pag">Cubierto</th>
+            <th data-i18n="wk_imp_col_falta">Falta</th>
             <th data-i18n="wk_imp_col_hoy">Debe hoy en total</th>
           </tr></thead>
           <tbody id="impBody"></tbody>
@@ -539,7 +540,7 @@ body{background:#0a0d14;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFo
           <thead><tr>
             <th data-i18n="wk_imp_col_cond">Conductor</th>
             <th data-i18n="kpi_rm_col_auto">Auto</th>
-            <th data-i18n="wk_imp_col_falta">Por cobrar</th>
+            <th data-i18n="kpi_rm_col_debe">Por cobrar</th>
           </tr></thead>
           <tbody id="rentaBody"></tbody>
         </table>
@@ -815,7 +816,7 @@ var T = {
       paid_col:'Pagado',pending_debt:'Deuda Pend.',recovery:'Recuperación',main_type:'Tipo',
       all_types:'Todos',all_statuses:'Todos los estados',search:'Buscar conductor...',
       filter_by_type:'Filtrar por tipo',filter_by_coord:'Coordinador',filter_active_note:'Todo el reporte está filtrado',
-      kpi_rm_faltan:'Faltan por pagar renta y/o membresía',kpi_rm_deuda:'Renta y/o membresía por cobrar',kpi_rm_de:'de',kpi_rm_activos:'conductores activos',kpi_rm_sin_dato:'sin balance en Fleet',kpi_rm_al:'Según drivers del',kpi_rm_viejo:'falta subir drivers con el cobro del',kpi_rm_nada:'Sin datos de drivers',kpi_rm_col_auto:'Auto',kpi_rm_nadie:'Nadie debe renta ni membresía',kpi_rm_revisar:'Sin balance en Fleet, no se sabe si deben:',
+      kpi_rm_faltan:'Faltan por pagar renta y/o membresía',kpi_rm_deuda:'Renta y/o membresía por cobrar',kpi_rm_de:'de',kpi_rm_activos:'conductores activos',kpi_rm_sin_dato:'sin balance en Fleet',kpi_rm_al:'Según drivers del',kpi_rm_viejo:'falta subir drivers con el cobro del',kpi_rm_nada:'Sin datos de drivers',kpi_rm_col_auto:'Auto',kpi_rm_col_debe:'Por cobrar',kpi_rm_nadie:'Nadie debe renta ni membresía',kpi_rm_revisar:'Sin balance en Fleet, no se sabe si deben:',
       kpi_multas_perdida:'Pérdida en Multas — Despedidos',kpi_multas_perdida_sub:'conductores despedidos con multas',kpi_multas_deuda:'Deuda de Conductores por Multas',
       kpi_multas_deuda_sub:'conductores activos con multas',
       wk_title:'📅 Desglose Semanal de Cobranza',
@@ -826,7 +827,7 @@ var T = {
       wk_falta_bloque:'Semana en curso',wk_falta_bloque_sub:'El peaje de la semana entra el miércoles · por ahora solo se ve lo que ya se pagó',
       wk_caja:'Caja de la semana:',
       wk_hist_btn:'🕘 Ver historial',
-      wk_imp_btn:'Ver quiénes',wk_imp_title:'Sigue impago',wk_imp_sub:'Primero, a quién cobrarle boletas de esa semana. Abajo, los que ya las pagaron.',wk_imp_col_cond:'Conductor',wk_imp_col_falta:'Por cobrar',wk_imp_col_hoy:'Debe hoy en total',wk_imp_cobrar:'Por cobrar de esta semana',wk_imp_pagaron:'Ya pagaron esta semana · no cobrar',wk_imp_nadie:'Nadie debe boletas de esta semana',wk_imp_fue:'Su pago se contó en la semana',wk_imp_fue_otra:'Su pago se contó en otra semana',wk_imp_tarjeta:'en la tarjeta',wk_imp_nota_a:'La tarjeta dice',wk_imp_nota_b:'porque usa cada pago primero en la semana en que entra. Para cobrar, usa los montos de esta lista.',
+      wk_imp_btn:'Ver quiénes',wk_imp_title:'Sigue impago',wk_imp_sub:'Conductores con parte de esa semana sin cubrir, del que más debe al que menos.',wk_imp_col_cond:'Conductor',wk_imp_col_pag:'Cubierto',wk_imp_col_falta:'Falta',wk_imp_col_hoy:'Debe hoy en total',wk_imp_otra:'Boletas de esa semana pagadas: lo que debe es de otra semana',wk_imp_nota:'conductores · los pagos cubren primero la semana en que entran y lo que sobra baja a las anteriores',
       wk_hist_title:'Historial semanal de cobranza',
       wk_hist_sub:'Cada fila es una semana de sábado a viernes: lo cargado y cuánto está pagado a hoy. De la más nueva a la más vieja.',
       wk_hist_prom:'Recuperación últimas 8',wk_hist_bajo:'Semanas bajo 80%',wk_hist_nocub:'Sigue sin pagar',
@@ -889,7 +890,7 @@ var T = {
       paid_col:'Paid',pending_debt:'Pending Debt',recovery:'Recovery',main_type:'Type',
       all_types:'All',all_statuses:'All statuses',search:'Search driver...',
       filter_by_type:'Filter by type',filter_by_coord:'Coordinator',filter_active_note:'The whole report is filtered',
-      kpi_rm_faltan:'Yet to pay rent and/or membership',kpi_rm_deuda:'Rent and/or membership to collect',kpi_rm_de:'of',kpi_rm_activos:'active drivers',kpi_rm_sin_dato:'without a Fleet balance',kpi_rm_al:'From the drivers file of',kpi_rm_viejo:'upload drivers with the charge of',kpi_rm_nada:'No drivers data',kpi_rm_col_auto:'Car',kpi_rm_nadie:'Nobody owes rent or membership',kpi_rm_revisar:'No Fleet balance, unknown if they owe:',
+      kpi_rm_faltan:'Yet to pay rent and/or membership',kpi_rm_deuda:'Rent and/or membership to collect',kpi_rm_de:'of',kpi_rm_activos:'active drivers',kpi_rm_sin_dato:'without a Fleet balance',kpi_rm_al:'From the drivers file of',kpi_rm_viejo:'upload drivers with the charge of',kpi_rm_nada:'No drivers data',kpi_rm_col_auto:'Car',kpi_rm_col_debe:'To collect',kpi_rm_nadie:'Nobody owes rent or membership',kpi_rm_revisar:'No Fleet balance, unknown if they owe:',
       kpi_multas_perdida:'Fine Losses — Former Drivers',kpi_multas_perdida_sub:'former drivers with fines',kpi_multas_deuda:'Driver Debt from Fines',
       kpi_multas_deuda_sub:'active drivers with fines',
       wk_title:'📅 Weekly Collection Breakdown',
@@ -900,7 +901,7 @@ var T = {
       wk_falta_bloque:'Week in progress',wk_falta_bloque_sub:'Weekly tolls land on Wednesday · for now this only shows what has been paid',
       wk_caja:'Cash this week:',
       wk_hist_btn:'🕘 View history',
-      wk_imp_btn:'See who',wk_imp_title:'Still unpaid',wk_imp_sub:'First, who still owes bills from that week. Below, those who already paid them.',wk_imp_col_cond:'Driver',wk_imp_col_falta:'To collect',wk_imp_col_hoy:'Owes today in total',wk_imp_cobrar:'To collect from this week',wk_imp_pagaron:'Already paid this week · do not collect',wk_imp_nadie:'Nobody owes bills from this week',wk_imp_fue:'Their payment was counted in week',wk_imp_fue_otra:'Their payment was counted in another week',wk_imp_tarjeta:'on the card',wk_imp_nota_a:'The card says',wk_imp_nota_b:'because it uses each payment first in the week it arrives. To collect, use the amounts in this list.',
+      wk_imp_btn:'See who',wk_imp_title:'Still unpaid',wk_imp_sub:'Drivers with part of that week not covered, largest first.',wk_imp_col_cond:'Driver',wk_imp_col_pag:'Covered',wk_imp_col_falta:'Missing',wk_imp_col_hoy:'Owes today in total',wk_imp_otra:'Bills from that week are paid: what they owe is from another week',wk_imp_nota:'drivers · payments cover the week they arrive in first, and what is left goes to earlier weeks',
       wk_hist_title:'Weekly collection history',
       wk_hist_sub:'Each row is one Saturday-to-Friday week: what was charged and how much of it is paid by now. Newest first.',
       wk_hist_prom:'Recovery, last 8',wk_hist_bajo:'Weeks below 80%',wk_hist_nocub:'Still unpaid',
@@ -963,7 +964,7 @@ var T = {
       paid_col:'Оплачено',pending_debt:'Задолженность',recovery:'Погашение',main_type:'Тип',
       all_types:'Все',all_statuses:'Все статусы',search:'Поиск водителя...',
       filter_by_type:'Фильтр по типу',filter_by_coord:'Координатор',filter_active_note:'Весь отчёт отфильтрован',
-      kpi_rm_faltan:'Не оплатили аренду и/или членство',kpi_rm_deuda:'Аренда и/или членство к взысканию',kpi_rm_de:'из',kpi_rm_activos:'активных водителей',kpi_rm_sin_dato:'без баланса в Fleet',kpi_rm_al:'По файлу drivers от',kpi_rm_viejo:'загрузите drivers с начислением от',kpi_rm_nada:'Нет данных drivers',kpi_rm_col_auto:'Авто',kpi_rm_nadie:'Долгов по аренде и членству нет',kpi_rm_revisar:'Нет баланса в Fleet, долг неизвестен:',
+      kpi_rm_faltan:'Не оплатили аренду и/или членство',kpi_rm_deuda:'Аренда и/или членство к взысканию',kpi_rm_de:'из',kpi_rm_activos:'активных водителей',kpi_rm_sin_dato:'без баланса в Fleet',kpi_rm_al:'По файлу drivers от',kpi_rm_viejo:'загрузите drivers с начислением от',kpi_rm_nada:'Нет данных drivers',kpi_rm_col_auto:'Авто',kpi_rm_col_debe:'К взысканию',kpi_rm_nadie:'Долгов по аренде и членству нет',kpi_rm_revisar:'Нет баланса в Fleet, долг неизвестен:',
       kpi_multas_perdida:'Потери по штрафам — уволенные',kpi_multas_perdida_sub:'уволенных водителей со штрафами',kpi_multas_deuda:'Долг водителей по штрафам',
       kpi_multas_deuda_sub:'активных водителей со штрафами',
       wk_title:'📅 Недельная разбивка сборов',
@@ -974,7 +975,7 @@ var T = {
       wk_falta_bloque:'Неделя в процессе',wk_falta_bloque_sub:'Пошлины недели приходят в среду · пока видно только оплаченное',
       wk_caja:'Поступления недели:',
       wk_hist_btn:'🕘 История',
-      wk_imp_btn:'Показать кто',wk_imp_title:'Не оплачено',wk_imp_sub:'Сначала те, кто должен по счетам этой недели. Ниже те, кто их уже оплатил.',wk_imp_col_cond:'Водитель',wk_imp_col_falta:'К взысканию',wk_imp_col_hoy:'Общий долг сегодня',wk_imp_cobrar:'К взысканию за эту неделю',wk_imp_pagaron:'Уже оплатили эту неделю · не взыскивать',wk_imp_nadie:'Долгов по счетам этой недели нет',wk_imp_fue:'Платёж учтён в неделе',wk_imp_fue_otra:'Платёж учтён в другой неделе',wk_imp_tarjeta:'на карточке',wk_imp_nota_a:'На карточке',wk_imp_nota_b:'потому что платёж сначала идёт на неделю поступления. Для взыскания используйте суммы из этого списка.',
+      wk_imp_btn:'Показать кто',wk_imp_title:'Не оплачено',wk_imp_sub:'Водители, у которых часть этой недели не покрыта, от большего долга к меньшему.',wk_imp_col_cond:'Водитель',wk_imp_col_pag:'Покрыто',wk_imp_col_falta:'Не хватает',wk_imp_col_hoy:'Общий долг сегодня',wk_imp_otra:'Счета этой недели оплачены: долг относится к другой неделе',wk_imp_nota:'водителей · платёж сначала покрывает неделю поступления, остаток идёт на прежние недели',
       wk_hist_title:'История еженедельного взыскания',
       wk_hist_sub:'Каждая строка — неделя с субботы по пятницу: начисленное и сколько из этого оплачено на сегодня. Сначала самые новые.',
       wk_hist_prom:'Взыскано за 8 недель',wk_hist_bajo:'Недель ниже 80%',wk_hist_nocub:'Всё ещё не оплачено',
@@ -3223,7 +3224,7 @@ function renderWeeklyBreakdown(){
       +(w.sinBloque?'':'<div class="wk-bar"><div class="wk-bar-actual" style="width:'+wA+'%"></div><div class="wk-bar-vieja" style="width:'+wV+'%"></div></div>')
       +'<div class="wk-bar-labels">'
       +(w.sinBloque?'':'<span><span class="wk-dot actual"></span>'+t('wk_pagado')+' '+fmtShort(w.cubierto)+'</span><span><span class="wk-dot vieja"></span>'+t('wk_impago')+' '+fmtShort(w.pendienteSemana)
-        +(w.pendienteSemana>0.5||impagosDeSemana(w.ini).cobrar.length?'<button class="wk-imp-btn" onclick="abrirImpagos('+w.ini+')">'+t('wk_imp_btn')+'</button>':'')+'</span>')
+        +(w.pendienteSemana>0.5?'<button class="wk-imp-btn" onclick="abrirImpagos('+w.ini+')">'+t('wk_imp_btn')+'</button>':'')+'</span>')
       +(tot>0?'<span style="flex-basis:100%;color:#6b7280">'+t('wk_caja')+' '+fmtShort(tot)+' '+t('wk_recibidos')
         +(w.pagadoVieja>0&&!w.sinBloque?' ('+fmtShort(w.pagadoVieja)+' '+t('wk_anteriores')+')':'')+'</span>':'')+'</div>'
       +'<div class="wk-pct-box" style="background:'+pBg+';border:1px solid '+pBorder+'"><div class="wk-pct" style="color:'+pColor+'">'+pMain+'</div><div class="wk-pct-sub" style="color:'+pColor+'">'+pSub+'</div></div>'
@@ -3235,79 +3236,43 @@ function renderWeeklyBreakdown(){
 }
 
 /* ── QUIÉN DEJÓ EL IMPAGO DE UNA SEMANA ────────────────────────────────────
-   El detalle del "Sigue impago" de una tarjeta, en dos grupos. La cascada no mira
-   qué boleta se pagó, así que su impago no sirve para cobrar:
-   - cobrar:   quien tiene boletas de esa semana sin pagar (o una cuota de plan sin
-               cubrir), con el monto de las boletas. Puede estar cubierto en la
-               tarjeta porque un pago más nuevo le tapó esa semana.
-   - pagaron:  quien sale impago en la tarjeta pero tiene pagadas esas boletas: su
-               pago se contó en otra semana.
-   Por eso la suma de la lista puede no ser el número de la tarjeta; el pie lo dice.
-   El porcentaje no se toca acá. */
+   El detalle del "Sigue impago" de una tarjeta. Sale de la misma cascada, así que
+   la suma de la columna Falta es el número de la tarjeta, con los filtros puestos.
+   La cascada no mira qué boleta se pagó: un conductor puede tener pagadas las de
+   esa semana y salir acá porque su pago cubrió primero otra. Se dice en su fila,
+   para que nadie le cobre algo que ya pagó. */
 var _impSemana=null;
 function abrirImpagos(ini){_impSemana=ini;renderImpagos();document.getElementById('impModal').style.display='flex';}
 function cerrarImpagos(){_impSemana=null;document.getElementById('impModal').style.display='none';}
-/* Una fila por conductor: v es su semana en la cascada, boletas lo que falta de sus
-   boletas de esa semana, y despues las semanas posteriores donde debe boletas. */
-function separarImpago(v,boletas,despues){
-  var falta=Math.max(0,v.cargado-v.cubierto);
-  // Lo que pasó a un plan no se cobra acá: se cobra la cuota, en su semana
-  var cobrar=Math.max(0,boletas-(v.planAparte||0))+Math.min(v.planCuota||0,falta);
-  if(cobrar>0.5)return {grupo:'cobrar',monto:cobrar};
-  if(falta>0.5)return {grupo:'pagaron',monto:falta,despues:despues};
-  return null;
-}
 function impagosDeSemana(ini){
-  var semanas=semanasPorConductor(),deuda=semanas.deudaReal||{},r={cobrar:[],pagaron:[]};
-  var s=semanas.filter(function(x){return x.ini===ini;})[0];if(!s)return r;
-  var boletas={}; // lo que falta de las boletas, por conductor y semana
+  var semanas=semanasPorConductor(),deuda=semanas.deudaReal||{};
+  var s=semanas.filter(function(x){return x.ini===ini;})[0];if(!s)return[];
+  var boletas={}; // lo que falta de las boletas de esa semana, por conductor
   BILLS.forEach(function(b){
-    var d=parseDate(b.createdAt);if(!d||isNaN(d))return;
-    var debe=parseAmt(b.amount)-parseAmt(b.paidAmount);if(debe<=0)return;
-    var drv=normalizeName(b.driver),k=sabadoDeSemana(d).getTime();
-    if(!boletas[drv])boletas[drv]={};
-    boletas[drv][k]=(boletas[drv][k]||0)+debe;
+    var d=parseDate(b.createdAt);if(!d||isNaN(d)||sabadoDeSemana(d).getTime()!==ini)return;
+    var drv=normalizeName(b.driver);
+    boletas[drv]=(boletas[drv]||0)+parseAmt(b.amount)-parseAmt(b.paidAmount);
   });
-  Object.keys(s.drv).forEach(function(drv){
-    var suyas=boletas[drv]||{};
-    var despues=Object.keys(suyas).map(Number).filter(function(k){return k>ini;}).sort(function(a,b){return a-b;});
-    var x=separarImpago(s.drv[drv],suyas[ini]||0,despues);if(!x)return;
-    x.drv=drv;x.coord=coordOf(drv);x.cargado=s.drv[drv].cargado;x.hoy=Math.max(0,deuda[drv]||0);
-    r[x.grupo].push(x);
-  });
-  var porMonto=function(a,b){return b.monto-a.monto;};
-  r.cobrar.sort(porMonto);r.pagaron.sort(porMonto);
-  return r;
+  return Object.keys(s.drv).map(function(drv){
+    var v=s.drv[drv],falta=v.cargado-v.cubierto;
+    return {drv:drv,coord:coordOf(drv),cargado:v.cargado,cubierto:v.cubierto,falta:falta,
+            hoy:Math.max(0,deuda[drv]||0),
+            otraSemana:!v.planCuota&&(boletas[drv]||0)<=0.5};
+  }).filter(function(x){return x.falta>0.5;}).sort(function(a,b){return b.falta-a.falta;});
 }
 function renderImpagos(){
   var w=computeWeeklyBreakdown(true).filter(function(x){return x.ini===_impSemana;})[0];
-  var g=impagosDeSemana(_impSemana);
-  var suma=function(l){return l.reduce(function(a,x){return a+x.monto;},0);};
-  var dia=function(k){return new Date(k).toISOString().slice(5,10).split('-').reverse().join('/');};
-  var titulo=function(txt,color,lista){
-    return '<tr><td colspan="4" style="padding-top:16px;color:'+color+';font-weight:700;white-space:normal">'+txt
-      +(lista.length?' · '+lista.length+' · '+fmtAmt(suma(lista)):'')+'</td></tr>';
-  };
-  var html=titulo(t('wk_imp_cobrar'),'#f87171',g.cobrar);
-  if(!g.cobrar.length)html+='<tr><td colspan="4" style="color:#34d399;white-space:normal">✓ '+t('wk_imp_nadie')+'</td></tr>';
-  html+=g.cobrar.map(function(x){
-    return '<tr><td><div style="font-weight:600;color:#e2e8f0">'+esc(x.drv)+'</div><div class="h-cob">'+esc(x.coord)+'</div></td>'
-      +'<td>'+fmtAmt(x.cargado)+'</td>'
-      +'<td style="color:#f87171;font-weight:700">'+fmtAmt(x.monto)+'</td>'
+  var filas=impagosDeSemana(_impSemana);
+  document.getElementById('impTitulo').textContent=t('wk_imp_title')+' · '+(w?w.label+' · '+fmtAmt(w.pendienteSemana):'');
+  document.getElementById('impBody').innerHTML=filas.map(function(x){
+    return '<tr><td><div style="font-weight:600;color:#e2e8f0">'+esc(x.drv)+'</div>'
+      +'<div class="h-cob">'+esc(x.coord)+'</div>'
+      +(x.otraSemana?'<div class="h-cob" style="color:#fbbf24;white-space:normal">'+t('wk_imp_otra')+'</div>':'')+'</td>'
+      +'<td>'+fmtAmt(x.cargado)+'</td><td>'+fmtAmt(x.cubierto)+'</td>'
+      +'<td style="color:#f87171;font-weight:700">'+fmtAmt(x.falta)+'</td>'
       +'<td>'+fmtAmt(x.hoy)+'</td></tr>';
   }).join('');
-  if(g.pagaron.length)html+=titulo(t('wk_imp_pagaron'),'#6b7280',g.pagaron)+g.pagaron.map(function(x){
-    return '<tr style="opacity:.75"><td><div style="font-weight:600;color:#94a3b8">'+esc(x.drv)+'</div>'
-      +'<div class="h-cob" style="white-space:normal;color:#6b7280">'
-      +(x.despues.length?t('wk_imp_fue')+' '+x.despues.map(dia).join(', '):t('wk_imp_fue_otra'))+'</div></td>'
-      +'<td style="color:#6b7280">'+fmtAmt(x.cargado)+'</td>'
-      +'<td style="color:#6b7280">'+fmtAmt(0)+'<div class="h-cob">'+fmtAmt(x.monto)+' '+t('wk_imp_tarjeta')+'</div></td>'
-      +'<td style="color:#6b7280">'+fmtAmt(x.hoy)+'</td></tr>';
-  }).join('');
-  document.getElementById('impTitulo').textContent=t('wk_imp_title')+(w?' · '+w.label:'');
-  document.getElementById('impBody').innerHTML=html;
-  document.getElementById('impFoot').textContent=w&&Math.abs(w.pendienteSemana-suma(g.cobrar))>1
-    ?t('wk_imp_nota_a')+' '+fmtAmt(w.pendienteSemana)+' '+t('wk_imp_nota_b'):'';
+  document.getElementById('impFoot').textContent=filas.length+' '+t('wk_imp_nota');
 }
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&_impSemana!==null)cerrarImpagos();});
 
